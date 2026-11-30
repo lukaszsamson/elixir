@@ -339,6 +339,10 @@ defmodule Supervisor do
       `:never`, `:any_significant`, or `:all_significant`. Optional.
       See the "Automatic shutdown" section.
 
+    * `:hibernate_after` - the idle time in milliseconds before the supervisor
+      hibernates, or `:infinity` to disable hibernation. Requires Erlang/OTP 28
+      or later. Earlier versions ignore this flag.
+
     * `:name` - a name to register the supervisor process. Supported values are
       explained in the "Name registration" section in the documentation for
       `GenServer`. Optional.
@@ -600,10 +604,11 @@ defmodule Supervisor do
 
   @typedoc "The supervisor flags returned on init."
   @type sup_flags() :: %{
-          strategy: strategy(),
-          intensity: non_neg_integer(),
-          period: pos_integer(),
-          auto_shutdown: auto_shutdown()
+          optional(:strategy) => strategy(),
+          optional(:intensity) => non_neg_integer(),
+          optional(:period) => pos_integer(),
+          optional(:auto_shutdown) => auto_shutdown(),
+          optional(:hibernate_after) => timeout()
         }
 
   @typedoc "The supervisor reference."
@@ -615,6 +620,7 @@ defmodule Supervisor do
           | {:max_restarts, non_neg_integer}
           | {:max_seconds, pos_integer}
           | {:auto_shutdown, auto_shutdown}
+          | {:hibernate_after, timeout()}
 
   @typedoc "Supported restart options."
   @type restart :: :permanent | :transient | :temporary
@@ -732,7 +738,13 @@ defmodule Supervisor do
           {:ok, pid} | {:error, {:already_started, pid} | {:shutdown, term} | term}
   def start_link(children, options) when is_list(children) do
     {sup_opts, start_opts} =
-      Keyword.split(options, [:strategy, :max_seconds, :max_restarts, :auto_shutdown])
+      Keyword.split(options, [
+        :strategy,
+        :max_seconds,
+        :max_restarts,
+        :auto_shutdown,
+        :hibernate_after
+      ])
 
     start_link(Supervisor.Default, init(children, sup_opts), start_opts)
   end
@@ -770,6 +782,10 @@ defmodule Supervisor do
 
     * `:auto_shutdown` - the automatic shutdown option. It can be either
       `:never`, `:any_significant`, or `:all_significant`
+
+    * `:hibernate_after` - the idle time in milliseconds before the supervisor
+      hibernates, or `:infinity` to disable hibernation. Requires Erlang/OTP 28
+      or later. Earlier versions ignore this flag.
 
   The `:strategy` option is required and by default a maximum of 3 restarts
   is allowed within 5 seconds. Check the `Supervisor` module for a detailed
@@ -809,6 +825,12 @@ defmodule Supervisor do
       period: period,
       auto_shutdown: auto_shutdown
     }
+
+    flags =
+      case Keyword.fetch(options, :hibernate_after) do
+        {:ok, timeout} -> Map.put(flags, :hibernate_after, timeout)
+        :error -> flags
+      end
 
     {:ok, {flags, Enum.map(children, &init_child/1)}}
   end

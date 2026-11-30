@@ -123,6 +123,23 @@ defmodule SupervisorTest do
     end
   end
 
+  test "init/2 includes an explicit hibernate_after flag" do
+    assert {:ok, {%{hibernate_after: :infinity}, []}} =
+             Supervisor.init([], strategy: :one_for_one, hibernate_after: :infinity)
+  end
+
+  test "start_link/2 forwards hibernate_after to OTP" do
+    Process.flag(:trap_exit, true)
+    result = Supervisor.start_link([], strategy: :one_for_one, hibernate_after: -1)
+
+    if System.otp_release() >= "28" do
+      assert result == {:error, {:supervisor_data, {:invalid_hibernate_after, -1}}}
+    else
+      assert {:ok, pid} = result
+      Supervisor.stop(pid)
+    end
+  end
+
   test "init/2 with old and new child specs" do
     flags = %{intensity: 3, period: 5, strategy: :one_for_one, auto_shutdown: :never}
 

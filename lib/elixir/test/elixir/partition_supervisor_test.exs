@@ -123,6 +123,19 @@ defmodule PartitionSupervisorTest do
                    end
     end
 
+    if System.otp_release() >= "28" do
+      test "forwards hibernate_after to the supervisor", %{test: name} do
+        Process.flag(:trap_exit, true)
+
+        assert PartitionSupervisor.start_link(
+                 name: name,
+                 child_spec: DynamicSupervisor,
+                 partitions: 1,
+                 hibernate_after: -1
+               ) == {:error, {:supervisor_data, {:invalid_hibernate_after, -1}}}
+      end
+    end
+
     test "raises with bad auto_shutdown" do
       assert_raise ArgumentError,
                    "the :auto_shutdown option must be :never, got: :any_significant",

@@ -151,11 +151,11 @@ defmodule DynamicSupervisor do
 
   @typedoc "The supervisor flags returned on init"
   @type sup_flags() :: %{
-          strategy: strategy(),
-          intensity: non_neg_integer(),
-          period: pos_integer(),
-          max_children: non_neg_integer() | :infinity,
-          extra_arguments: [term()]
+          optional(:strategy) => strategy(),
+          optional(:intensity) => non_neg_integer(),
+          optional(:period) => pos_integer(),
+          optional(:max_children) => non_neg_integer() | :infinity,
+          optional(:extra_arguments) => [term()]
         }
 
   @typedoc "Options given to `start_link/1` and `init/1` functions"

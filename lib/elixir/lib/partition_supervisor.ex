@@ -158,7 +158,7 @@ defmodule PartitionSupervisor do
   @type partition() :: non_neg_integer()
 
   @typedoc """
-  The possible options to give to `start_link/0`.
+  The possible options to give to `start_link/1`.
   """
   @typedoc since: "1.19.0"
   @type start_link_option ::
@@ -168,6 +168,7 @@ defmodule PartitionSupervisor do
           | {:strategy, Supervisor.strategy()}
           | {:max_restarts, non_neg_integer()}
           | {:max_seconds, non_neg_integer()}
+          | {:hibernate_after, timeout()}
           | {:with_arguments, (args :: [term()], partition() -> updated_args :: [term()])}
 
   defguardp is_name(name) when is_atom(name) or elem(name, 0) == :via
@@ -228,6 +229,10 @@ defmodule PartitionSupervisor do
 
     * `:max_seconds` - the time frame in which `:max_restarts` applies.
       Defaults to `5`.
+
+    * `:hibernate_after` - the idle time in milliseconds before the supervisor
+      hibernates, or `:infinity` to disable hibernation. Requires Erlang/OTP 28
+      or later. Earlier versions ignore this flag.
 
     * `:with_arguments` - a two-argument anonymous function that allows
       the partition to be given to the child starting function. It takes the list of arguments
@@ -305,7 +310,13 @@ defmodule PartitionSupervisor do
     end
 
     {init_opts, start_opts} =
-      Keyword.split(opts, [:strategy, :max_seconds, :max_restarts, :auto_shutdown])
+      Keyword.split(opts, [
+        :strategy,
+        :max_seconds,
+        :max_restarts,
+        :auto_shutdown,
+        :hibernate_after
+      ])
 
     Supervisor.start_link(__MODULE__, {name, partitions, children, init_opts}, start_opts)
   end
