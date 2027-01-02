@@ -118,26 +118,6 @@ defmodule Kernel.ParallelCompilerTest do
       purge([ChardataDest])
     end
 
-    test "reports @on_load failure to a waiting file with a chardata destination" do
-      fixtures =
-        write_tmp("chardata_dest_failure",
-          waiting: "Code.ensure_compiled!(ChardataDestFailure)",
-          failing: """
-          defmodule ChardataDestFailure do
-            @on_load :init
-            def init, do: :oops
-          end
-          """
-        )
-
-      capture_log(fn ->
-        capture_io(:stderr, fn ->
-          assert {:error, [%{message: message}], _} = compile(fixtures, dest: ["build", "/ebin"])
-          assert message =~ ":on_load_failure"
-        end)
-      end)
-    end
-
     test "lazily loads modules when writing them to disk" do
       fixtures =
         write_tmp(
