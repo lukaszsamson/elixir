@@ -352,6 +352,7 @@ defmodule Kernel.ParallelCompiler do
   end
 
   defp spawn_workers(schedulers, checker, files, output, options) do
+    dest = if path = Keyword.get(options, :dest), do: IO.chardata_to_string(path)
     threshold = Keyword.get(options, :long_compilation_threshold, 10) * 1000
     timer_ref = :erlang.send_after(threshold, self(), :threshold_check)
 
@@ -365,7 +366,7 @@ defmodule Kernel.ParallelCompiler do
     {outcome, state} =
       spawn_workers(files, %{}, %{}, [], %{}, [], [], %{
         beam_timestamp: Keyword.get(options, :beam_timestamp),
-        dest: Keyword.get(options, :dest),
+        dest: dest,
         after_compile: Keyword.get(options, :after_compile, fn -> :ok end),
         each_cycle: Keyword.get(options, :each_cycle, fn -> {:runtime, [], []} end),
         each_deadlock: Keyword.get(options, :each_deadlock, fn -> [] end),
